@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/figures/summary-card-1-10-decisions.png" alt="Decision APIs, 1 to 10: OpenAI Decisions puts 55 percent on 7 and flips to 6 when the options are reversed; Jev stays on 5 at about 19 percent" width="66%">
+</p>
+
+<p align="center">
   <a href="https://huggingface.co/datasets/diegocp01/llm-random-number-benchmark"><img src="https://huggingface.co/datasets/huggingface/badges/resolve/main/dataset-on-hf-md.svg" alt="Dataset on Hugging Face"></a>
   &nbsp;
   <a href="https://gptaiacademy.com/benchmarks/random-number"><img src="https://img.shields.io/badge/live%20results-gptaiacademy.com-2a78d6" alt="Live results on gptaiacademy.com" height="31"></a>
@@ -16,7 +20,15 @@ What happens when you ask a language model to pick a random number, thousands of
 
 This benchmark asks GPT and Claude models the same one-line question in a fresh
 conversation every time, at three reasoning efforts, and compares their answers
-with each other and with a real random number generator.
+with each other and with a real random number generator. It does this for three
+ranges: 1–10, 1–100 and 1–1000.
+
+A fourth test asks the 1–10 question of two *decision APIs*, OpenAI's Decisions API
+and TypeSafe's Jev. These do not write an answer: they return a probability for every
+option, so the test shows how likely each model thinks every number is, and whether
+that changes when the options are listed in a different order.
+
+In all, the four tests made 18,200 API calls for about $3.86.
 
 ## Status
 
@@ -245,7 +257,16 @@ pick and the full set of probabilities.
 
 **Quality check.** Every reply must be a number and nothing else. A reply with one
 in-range number plus other characters is counted and flagged; anything else is left
-out and flagged. In the 1–10 test all 5,600 replies passed: no flags.
+out and flagged.
+
+| Test | Replies that were a number and nothing else | Flagged but counted | Left out |
+|---|---|---|---|
+| 1–10 | 5,600 of 5,600 | 0 | 0 |
+| 1–100 | 5,597 of 5,600 | 3 (an invisible byte-order mark before the number) | 0 |
+| 1–1000 | 5,525 of 5,600 | 59 | 16 |
+| 1–10 (Decisions API) | 1,400 of 1,400 returned a pick and a probability for every option | 0 | 0 |
+
+The flagged 1–1000 replies are described in its results section.
 
 **Measures.**
 - *Spread* is Shannon entropy divided by ln(range size): 1 when every number is equally likely, 0 when the answer is always the same.
@@ -256,9 +277,18 @@ out and flagged. In the 1–10 test all 5,600 replies passed: no flags.
 **Cost.** Each API reports the input and output tokens of every call. Cost is those
 counts multiplied by the public list price per million tokens at the time of the run
 (prices are in `config.json`). Reasoning tokens are billed as output tokens. The
-figures are computed, not taken from an invoice. The 1–10 test used 152,000 input
-tokens and 50,236 output tokens, of which 26,020 were reasoning: $0.43 at OpenAI and
-$0.88 at Anthropic.
+figures are computed, not taken from an invoice.
+
+| Test | Input tokens | Output tokens | of which reasoning | OpenAI | Anthropic / TypeSafe | Total |
+|---|---|---|---|---|---|---|
+| 1–10 | 152,000 | 50,236 | 26,020 | $0.43 | $0.88 | $1.31 |
+| 1–100 | 152,000 | 55,710 | 31,451 | $0.43 | $0.78 | $1.21 |
+| 1–1000 | 157,600 | 58,981 | 30,799 | $0.44 | $0.89 | $1.33 |
+| 1–10 (Decisions API) | 348,500 | 61,600 | 0 | $0.011 | $0.010 (TypeSafe) | $0.02 |
+| **All four** | | | | | | **$3.86** |
+
+The decision APIs bill input tokens only: OpenAI's Decisions API returns no output
+tokens, and Jev's 88 output tokens per call are not charged.
 
 ## Data
 
